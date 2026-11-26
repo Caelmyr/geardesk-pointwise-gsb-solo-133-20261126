@@ -13,6 +13,7 @@ from .errors import EvidenceError, GearDeskError
 from .fixture import groove_report, lip_report
 from .geometry import Point, integer, number
 from .inspection_map import band_at, band_report, radius_mark_report, unwrapped_image
+from .keyfit import keyfit_probe, keyfit_report
 from .mesh import clearance_report, gear_pair_report, pair_axis_report
 from .outline import bore_report, contour_at, keyway_report, outline_report, rim_report, runout_at, runout_report
 from .plate import bearing_report, bolt_report, hole_report
@@ -31,6 +32,7 @@ ANALYZERS = {
     "outline": outline_report,
     "bore": bore_report,
     "keyway": keyway_report,
+    "keyfit": keyfit_report,
     "rim": rim_report,
     "runout": runout_report,
     "pitch": pitch_report,
@@ -76,7 +78,7 @@ ANALYZERS = {
     "oil": oil_report,
 }
 REFERENCE_READERS = {"repeat": difference_report, "rotation": rotation_report, "shift": shift_report, "skid": skid_report}
-PROBES = {"outline": contour_at, "runout": runout_at, "contact": contact_probe, "rollers": roller_at, "band": band_at}
+PROBES = {"outline": contour_at, "runout": runout_at, "contact": contact_probe, "rollers": roller_at, "band": band_at, "keyfit": keyfit_probe}
 EXTRA_ROUTES = {extra: tool.key for tool in TOOL_BY_ID.values() for extra, _ in tool.extras}
 
 

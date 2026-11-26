@@ -475,5 +475,69 @@
         "reference": "99687964d94b4188e999e8424cfa43250181c0569754b883dc01f4436afbb93a"
       }
     }
+  },
+  {
+    "key": "hub",
+    "file": "hub.png",
+    "title": "H11 · Reworked hub keyseats",
+    "tag": "Bore rework",
+    "issue": "Two directional keyseats; the second has a covered outer section.",
+    "primary_tool": "keyfit",
+    "setup": {
+      "center": {
+        "x": 430,
+        "y": 425
+      },
+      "mate": {
+        "x": 640,
+        "y": 425
+      },
+      "inner": 70,
+      "outer": 185,
+      "radius_mate": 120,
+      "phase": 0,
+      "box": {
+        "x": 60,
+        "y": 60,
+        "width": 780,
+        "height": 780
+      },
+      "start": {
+        "x": 300,
+        "y": 425
+      },
+      "end": {
+        "x": 560,
+        "y": 425
+      },
+      "scale": {
+        "a": {
+          "x": 560,
+          "y": 815
+        },
+        "b": {
+          "x": 820,
+          "y": 815
+        },
+        "distance_mm": 26
+      }
+    },
+    "tool_options": {
+      "bore": {
+        "bore_radius": 110,
+        "bore_search": 65
+      },
+      "keyway": {
+        "bore_radius": 110,
+        "bore_search": 65,
+        "depth": 3
+      },
+      "keyfit": {
+        "bore_radius": 110,
+        "bore_search": 65,
+        "key_width": 14,
+        "min_depth": 14
+      }
+    }
   }
 ]

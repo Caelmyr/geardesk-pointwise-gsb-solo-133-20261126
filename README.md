@@ -16,7 +16,7 @@ Click the original to probe source pixels. On tools that report source evidence,
 
 | Area | Readings |
 | --- | --- |
-| Wheel geometry | Outside contour, bore fit, keyseat openings, rim roundness, radial runout, circular pitch, tooth thickness, flank direction, root curve, tip loss and raised edges |
+| Wheel geometry | Outside contour, bore fit, keyseat openings, flat-key insertion fit, rim roundness, radial runout, circular pitch, tooth thickness, flank direction, root curve, tip loss and raised edges |
 | Drive fit | Gear pair fit, clearance on a sector or cycle, matched side silhouettes, shaft alignment, fastener seats, bolt circle, bearing seat and travel between two stops |
 | Surface evidence | Compound contact area, flank loading, supported contact spans, pitting, root-band crack indications, directional scoring, corrosion cues, texture and oil residue |
 | Chain and belt | Chain elongation, roller diameters, chainline, timing pitch, timing crest height, backing straightness, working face width, side deflection, guide grooves and fixture seating steps |
@@ -34,6 +34,7 @@ Every bundled input is simulated. The PNGs were rendered from deterministic geom
 - **T09** shows a timing belt with a low crest and a backing departure. Use **Timing belt pitch**, **Timing tooth wear** or **Belt backing**.
 - **F02** shows a groove with varying width. **Guide groove width** is ready at its initial marks. For **Fixture seating step**, set section A and B to (116, 412) and (990, 412).
 - **F03** shows the fixture under load, with a rigid camera shift and local movement of a seating pad. Its preset names F02 as the repeat photograph.
+- **H11** is a reworked wheel hub face with two directional keyseats cut into the bore. One seat has an asymmetric narrowing wall and a transparent outer notch; the other ends under an opaque rework cover. Use **Flat-key insertion fit**, entering the actual key width and minimum bite, to compare the deepest-bite placement with the maximum angular-clearance placement. Probing a keyseat section reports the left and right key-side margins, leaving a side blank where the edge is covered or transparent.
 
 ## Inputs, scale and interpretation
 

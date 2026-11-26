@@ -638,7 +638,7 @@ async function acceptImport(file) {
   await switchAsset(saved);
 }
 function sortedAssets(list) {
-  const order=["pair","repeat","contact","housing","chain","belt","fixture","fixtureload"];
+  const order=["pair","repeat","contact","housing","chain","belt","fixture","fixtureload","hub"];
   const rank=(item)=>item.metadata?.sample && order.includes(item.metadata.sample) ? order.indexOf(item.metadata.sample) : -1;
   return list.toSorted((a,b)=>rank(a)-rank(b));
 }
