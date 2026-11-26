@@ -138,6 +138,150 @@
     }
   },
   {
+    "key": "sparea",
+    "file": "sparea.png",
+    "title": "G12-S1 · 18T replacement spare",
+    "tag": "Spare",
+    "issue": "Separately photographed 18-tooth spare with its own ruler and axis. Exact ratio match to the G12 mate.",
+    "primary_tool": "outline",
+    "setup": {
+      "center": {
+        "x": 360,
+        "y": 300
+      },
+      "mate": {
+        "x": 700,
+        "y": 300
+      },
+      "inner": 96,
+      "outer": 152,
+      "radius_mate": 132,
+      "phase": 0,
+      "box": {
+        "x": 60,
+        "y": 45,
+        "width": 880,
+        "height": 560
+      },
+      "start": {
+        "x": 100,
+        "y": 300
+      },
+      "end": {
+        "x": 680,
+        "y": 300
+      },
+      "scale": {
+        "a": {
+          "x": 556,
+          "y": 560
+        },
+        "b": {
+          "x": 796,
+          "y": 560
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {}
+  },
+  {
+    "key": "spareb",
+    "file": "spareb.png",
+    "title": "G12-S2 · 17T replacement spare",
+    "tag": "Spare",
+    "issue": "Separately photographed 17-tooth spare with its own ruler and axis. Slightly farther ratio, larger cycle clearance.",
+    "primary_tool": "outline",
+    "setup": {
+      "center": {
+        "x": 402,
+        "y": 298
+      },
+      "mate": {
+        "x": 742,
+        "y": 298
+      },
+      "inner": 140,
+      "outer": 216,
+      "radius_mate": 196,
+      "phase": 0,
+      "box": {
+        "x": 50,
+        "y": 40,
+        "width": 910,
+        "height": 575
+      },
+      "start": {
+        "x": 90,
+        "y": 298
+      },
+      "end": {
+        "x": 700,
+        "y": 298
+      },
+      "scale": {
+        "a": {
+          "x": 560,
+          "y": 575
+        },
+        "b": {
+          "x": 920,
+          "y": 575
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {}
+  },
+  {
+    "key": "sparec",
+    "file": "sparec.png",
+    "title": "G12-S3 · rim-obscured spare (evidence exercise)",
+    "tag": "Spare",
+    "issue": "17-tooth spare whose mesh-facing rim is hidden. Gear pair fit marks missing evidence and cannot certify the full cycle.",
+    "primary_tool": "outline",
+    "setup": {
+      "center": {
+        "x": 402,
+        "y": 298
+      },
+      "mate": {
+        "x": 742,
+        "y": 298
+      },
+      "inner": 140,
+      "outer": 216,
+      "radius_mate": 196,
+      "phase": 0,
+      "box": {
+        "x": 50,
+        "y": 40,
+        "width": 910,
+        "height": 575
+      },
+      "start": {
+        "x": 90,
+        "y": 298
+      },
+      "end": {
+        "x": 700,
+        "y": 298
+      },
+      "scale": {
+        "a": {
+          "x": 560,
+          "y": 575
+        },
+        "b": {
+          "x": 920,
+          "y": 575
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {}
+  },
+  {
     "key": "contact",
     "file": "contact.png",
     "title": "C07 · Blue compound strip",

@@ -5,6 +5,7 @@ const S = {
   assets: [], groups: [], tools: [], asset: null, tool: null, setup: null,
   result: null, inputs: null, entry: null, reading: [], marker: null, cropStart: null, cropEnd: null,
   generation: 0, request: 0, proofURL: "", dossierURL: "", pdfURL: "",
+  contextOptions: {}, fieldDraft: {},
 };
 const paint = {mint:"#8ce2c8", amber:"#ffd078", violet:"#d9c4f9", ghost:"#e9ece0a0"};
 const scalar = (value) => value === null || value === undefined ? "—" :
@@ -114,11 +115,12 @@ function setToolFields(override = {}) {
   $("tool-title").textContent = S.tool.name;
   $("tool-description").textContent = S.tool.help;
   const options = S.asset.metadata?.tool_options?.[S.tool.id] || {};
+  const draft = S.fieldDraft[S.asset.id + ":" + S.tool.id] || {};
   const target = $("tool-fields");
   target.replaceChildren();
   for (const field of S.tool.fields) {
     const label = node("label", field.label, field.mode === "asset" ? "wide" : "");
-    const control = chooseField(field, override[field.key] ?? options[field.key] ?? field.default);
+    const control = chooseField(field, override[field.key] ?? draft[field.key] ?? options[field.key] ?? field.default);
     label.append(control);
     if (field.note) label.append(node("small", field.note));
     target.append(label);
@@ -170,6 +172,12 @@ function currentInputs() {
   for (const control of $("tool-fields").querySelectorAll("[data-option]")) {
     if (control.value !== "") options[control.dataset.option] = control.type === "number" ? Number(control.value) : control.value;
   }
+  // Handoff/snapshot keys have no form control; retain them while letting any
+  // visible field win (and letting a cleared field stay cleared).
+  const visibleKeys = new Set([...$("tool-fields").querySelectorAll("[data-option]")].map((el) => el.dataset.option));
+  for (const [key, value] of Object.entries(S.contextOptions || {})) {
+    if (!visibleKeys.has(key) && !(key in options)) options[key] = value;
+  }
   return {setup, options};
 }
 function refreshImage() {
@@ -195,6 +203,7 @@ async function switchAsset(selected) {
   S.marker = null;
   S.cropStart = null;
   S.cropEnd = null;
+  S.contextOptions = {};
   const view = await api(path());
   if (ticket !== S.generation) return;
   S.asset = view.asset;
@@ -208,7 +217,7 @@ async function switchAsset(selected) {
   refreshImage();
   await switchTool(view.asset.metadata?.primary_tool || "outline");
 }
-async function switchTool(id) {
+async function switchTool(id, handoff = null) {
   const match = S.tools.find((item) => item.id === id);
   if (!match || !S.asset) return;
   const ticket = ++S.generation;
@@ -217,6 +226,11 @@ async function switchTool(id) {
   S.result = null;
   S.inputs = null;
   S.marker = null;
+  S.contextOptions = handoff?.options ? structuredClone(handoff.options) : {};
+  if (handoff?.setup) {
+    S.setup = structuredClone(handoff.setup);
+    setSetupFields();
+  }
   $("record-title").value = "";
   $("record-note").value = "";
   $("record-list").replaceChildren();
@@ -224,7 +238,7 @@ async function switchTool(id) {
   clearResult();
   resetProbe();
   renderNavigation();
-  setToolFields();
+  setToolFields(handoff?.options || {});
   composeOutputs();
   renderEntry();
   await Promise.all([runReading(ticket), loadReadings(ticket)]);
@@ -233,6 +247,7 @@ function clearResult() {
   $("measurement-heading").textContent = S.tool?.name || "Measurement";
   $("metrics").replaceChildren();
   $("notices").replaceChildren();
+  $("extension-panel").replaceChildren();
   $("traces-card").hidden = true;
   $("table-card").hidden = true;
   $("result-table").replaceChildren();
@@ -284,6 +299,7 @@ function renderResult() {
   $("table-card").hidden = data.rows.length === 0;
   $("row-count").textContent = data.rows.length + " rows";
   $("result-table").replaceChildren(makeTable(data.rows, true));
+  renderExtension();
   drawOverlay();
 }
 function makeTable(rows, probeCoordinates = false) {
@@ -297,7 +313,21 @@ function makeTable(rows, probeCoordinates = false) {
   const body = node("tbody");
   for (const row of rows) {
     const tr = node("tr");
-    for (const key of keys) tr.append(node("td", scalar(row[key])));
+    for (const key of keys) {
+      const td = node("td", scalar(row[key]));
+      if ((key === "Driven X" || key === "Driven Y") && row["Driven asset"] && Number.isFinite(Number(row[key]))) {
+        td.classList.add("coord-link");
+        td.title = "Locate this point in " + (row["Driven photo"] || "the spare photograph");
+        td.addEventListener("click", (event) => {
+          event.stopPropagation();
+          locateEndpoint({
+            asset: row["Driven asset"], photo: row["Driven photo"],
+            x: row["Driven X"], y: row["Driven Y"],
+          }).catch(failed);
+        });
+      }
+      tr.append(td);
+    }
     const open = (row["Original X"] ?? row["Original x"] ?? row["Primary X"]);
     const across = (row["Original Y"] ?? row["Original y"] ?? row["Primary Y"]);
     if (probeCoordinates && Number.isFinite(open) && Number.isFinite(across)) {
@@ -446,10 +476,10 @@ function resetProbe() {
   $("probe-values").replaceChildren();
   $("last-point").textContent = "Original pixel coordinates";
 }
-async function probe(point) {
+async function probe(point, forcePixel = false) {
   const ticket = S.generation;
   const live = currentInputs();
-  const tool = S.tool.probe && S.result ? "/probe/" + S.tool.id : "/pixel";
+  const tool = (!forcePixel && S.tool.probe && S.result) ? "/probe/" + S.tool.id : "/pixel";
   S.marker = point;
   drawOverlay();
   $("last-point").textContent = "x " + point.x + " · y " + point.y;
@@ -527,6 +557,7 @@ async function restoreEntry(id) {
   if (ticket !== S.generation) return;
   S.entry=item;
   S.setup=structuredClone(item.document.input.setup);
+  S.contextOptions=structuredClone(item.document.input.options || {});
   setSetupFields();
   setToolFields(item.document.input.options);
   $("record-title").value=item.title;
@@ -616,6 +647,206 @@ async function compareHistory() {
     Measurement:row.label,Unit:row.unit,Previous:row.before,Current:row.after,Delta:row.delta,Status:row.comparison,
   }))));
 }
+function renderExtension() {
+  const root = $("extension-panel");
+  root.replaceChildren();
+  const payload = S.result?.payload;
+  let rendered = false;
+  if (payload && typeof payload === "object") {
+    if (payload.replacement) { root.append(renderReplacement(payload.replacement)); rendered = true; }
+    if (payload.mesh_cycle) { root.append(renderProvenance(payload.mesh_cycle)); rendered = true; }
+  }
+  if (!rendered && S.tool?.id === "pair") {
+    const hint = node("section", undefined, "ext-block hint-block");
+    hint.append(node("h3", "Compare replacement wheels"));
+    hint.append(node("p",
+      "Choose one or two separately photographed spare wheels in Spare A/B photograph, set the allowed minimum " +
+      "clearance (mm), then run. Each spare keeps its own scale and center and is placed at this original center " +
+      "distance; unclear rim arcs are marked 缺证. Adopt a candidate to open its Mesh cycle provenance."));
+    root.append(hint);
+  }
+}
+
+function extMetric(label, value, tone = "") {
+  const item = node("div", undefined, "ext-metric " + tone);
+  item.append(node("small", label), node("strong", scalar(value)));
+  return item;
+}
+
+function verdictTone(verdict) {
+  if (verdict === "pass") return "ok";
+  if (verdict === "below_limit") return "bad";
+  if (verdict === "missing_rim_evidence" || verdict === "missing_cycle_evidence") return "warn";
+  return "bad";
+}
+
+function renderReplacement(block) {
+  const wrap = node("section", undefined, "ext-block replacement");
+  const cmp = block.comparison || {};
+  const banner = node("div", undefined, "compare-banner");
+  banner.append(node("h3", "Replacement comparison · original center distance " +
+    scalar(block.center_distance_mm) + " mm"));
+  banner.append(node("p", cmp.recommendation || "", "compare-text"));
+  const chips = node("div", undefined, "winner-chips");
+  chips.append(node("span", "Original ratio " + scalar(cmp.original_ratio), "chip ghost-chip"));
+  if (cmp.ratio_pick) chips.append(node("span", "Ratio closest · Spare " + cmp.ratio_pick.toUpperCase(), "chip ratio-chip"));
+  if (cmp.clearance_pick) chips.append(node("span", "Larger min gap · Spare " + cmp.clearance_pick.toUpperCase(), "chip gap-chip"));
+  if (cmp.evidence_complete === false) chips.append(node("span", "缺证 evidence incomplete", "chip warn-chip"));
+  banner.append(chips);
+  wrap.append(banner);
+
+  const grid = node("div", undefined, "candidate-grid");
+  for (const candidate of block.candidates || []) grid.append(renderCandidate(candidate, block));
+  wrap.append(grid);
+  return wrap;
+}
+
+function renderCandidate(c, block) {
+  const card = node("article", undefined, "candidate-card " + (c.available ? verdictTone(c.verdict) : "bad"));
+  const head = node("header", undefined, "candidate-head");
+  head.append(node("span", (c.slot || "?").toUpperCase(), "candidate-slot"));
+  const titles = node("div", undefined, "candidate-titles");
+  titles.append(node("h4", c.title || ("Spare " + c.slot)));
+  if (c.asset) titles.append(node("small", c.asset.slice(0, 12)));
+  head.append(titles);
+  if (c.available) head.append(node("span", c.verdict_label, "verdict " + verdictTone(c.verdict)));
+  else head.append(node("span", "Cannot evaluate", "verdict bad"));
+  card.append(head);
+
+  if (!c.available) {
+    card.append(node("p", c.error || "This photograph could not be measured with its setup.", "candidate-error"));
+  } else {
+    const stats = node("div", undefined, "ext-metrics");
+    stats.append(
+      extMetric("Teeth", c.teeth),
+      extMetric("Ratio driven/driver", c.ratio),
+      extMetric("Δ vs original", c.ratio_delta),
+      extMetric("Min cycle gap mm", c.min_gap_mm, c.meets_clearance ? "ok" : "bad"),
+      extMetric("Cycle evidence", c.steps_supported + "/" + c.steps_total, c.cycle_complete ? "ok" : "warn"),
+      extMetric("Rim coverage", c.rim_coverage == null ? "—" : (c.rim_coverage * 100).toFixed(1) + "%", c.rim_complete ? "ok" : "warn"),
+    );
+    card.append(stats);
+    if ((c.rim_gaps || []).length) {
+      const arcs = c.rim_gaps.map((g) => g.start + "°–" + g.end + "° (" + g.width + "°)").join("; ");
+      card.append(node("p", "缺证 unsupported rim arc(s): " + arcs + ". Do not claim this item passes throughout.", "evidence-warning"));
+    }
+    if (c.tightest) {
+      const t = c.tightest;
+      card.append(node("p", "Tightest at step " + t.step + " · gap " + scalar(t.gap_mm) +
+        " mm · driver " + scalar(t.driver_angle_deg) + "° / spare " + scalar(t.driven_angle_deg) + "°", "tight-line"));
+    }
+  }
+
+  const actions = node("div", undefined, "candidate-actions");
+  const adoptedHere = block.adopted_candidate === c.slot && S.entry?.adopted;
+  if (c.handoff) {
+    actions.append(button(
+      adoptedHere ? "Open adopted Mesh cycle →" : "Adopt " + (c.slot || "").toUpperCase() + " & open Mesh cycle →",
+      "primary", () => {
+        const task = adoptedHere ? openMeshCycle(c.handoff) : adoptCandidate(c.slot);
+        task.catch(failed);
+      }));
+  }
+  if (c.asset) {
+    actions.append(button("Open photo marks", "quiet", () => openSourcePhoto(c.asset).catch(failed)));
+  }
+  card.append(actions);
+  return card;
+}
+
+function renderProvenance(mc) {
+  const panel = node("section", undefined, "ext-block provenance");
+  panel.append(node("h3", "Tightest-gap source provenance · Mesh cycle"));
+  const tight = mc.tightest;
+  if (!tight) {
+    panel.append(node("p", "No jointly supported tightest point.", "evidence-warning"));
+    return panel;
+  }
+  panel.append(node("p",
+    "Step " + tight.step + " · minimum gap " + scalar(tight.gap_mm) + " mm at driver motion " +
+    scalar(tight.driver_motion_deg) + "°.", "compare-text"));
+  const actions = node("div", undefined, "prov-actions");
+  actions.append(provenanceButton(tight.driver, "Driver end"));
+  actions.append(provenanceButton(tight.driven, "Driven end"));
+  panel.append(actions);
+  panel.append(node("p",
+    "Driver photo: " + mc.driver_title + " · driven photo: " + mc.driven_title +
+    ". Table rows carry both source coordinates; select a Driven X/Y cell to open that spare.", "prov-hint"));
+  return panel;
+}
+
+function provenanceButton(ref, label) {
+  const text = label + " · " + (ref?.photo || "photo") + " · (" +
+    (ref?.x ?? "—") + ", " + (ref?.y ?? "—") + ")";
+  return button(text, "secondary locator", () => locateEndpoint(ref).catch(failed));
+}
+
+async function openSourcePhoto(assetId) {
+  const item = S.assets.find((a) => a.id === assetId);
+  if (!item) throw new Error("That original is not in the library.");
+  await switchAsset(item);
+}
+
+async function locateEndpoint(ref) {
+  if (!ref || ref.x == null || ref.y == null) {
+    status("No source coordinate", "This end has no supported rim position (缺证).", true);
+    return;
+  }
+  if (ref.asset && S.asset && ref.asset !== S.asset.id) {
+    await openSourcePhoto(ref.asset);
+  }
+  const point = {x: Math.round(Number(ref.x)), y: Math.round(Number(ref.y))};
+  S.marker = point;
+  $("last-point").textContent = "x " + point.x + " · y " + point.y;
+  drawOverlay();
+  await probe(point, true);
+}
+
+async function openMeshCycle(handoff) {
+  if (!handoff) throw new Error("No Mesh cycle handoff is available for this candidate.");
+  const payload = {setup: handoff.setup, options: structuredClone(handoff.options || {})};
+  if (payload.options.mate_asset && !payload.options.mate_setup_asset) {
+    payload.options.mate_setup_asset = payload.options.mate_asset;
+  }
+  await switchTool(handoff.tool || "phasecycle", payload);
+  $("table-card")?.scrollIntoView({block: "nearest"});
+}
+
+async function adoptCandidate(slot) {
+  if (!S.result?.payload?.replacement) throw new Error("Run Gear pair fit with two spare photographs first.");
+  const candidate = S.result.payload.replacement.candidates.find((item) => item.slot === slot);
+  if (!candidate?.handoff) throw new Error("This candidate cannot be handed to Mesh cycle yet.");
+  const adoptSelect = document.querySelector('[data-option="adopt_candidate"]');
+  if (adoptSelect) adoptSelect.value = slot;
+  status("Adopting spare " + slot.toUpperCase());
+  const source = S.inputs || {setup: S.setup, options: currentInputs().options};
+  const response = await api(path("/observations"), {
+    method: "POST",
+    body: {
+      setup: source.setup,
+      options: {...(source.options || {}), adopt_candidate: slot},
+      tool: "pair",
+      title: $("record-title").value.trim() || ("Gear pair fit · spare " + slot.toUpperCase() + " adopted"),
+      note: $("record-note").value,
+    },
+  });
+  await api("/observations/" + response.id + "/adopt", {method: "PUT"});
+  const entry = await api("/observations/" + response.id);
+  S.entry = entry;
+  S.setup = structuredClone(entry.document.input.setup);
+  S.contextOptions = structuredClone(entry.document.input.options || {});
+  setSetupFields();
+  setToolFields(entry.document.input.options);
+  displayDocument(entry.document);
+  renderEntry();
+  await loadReadings();
+  const adopted = S.reading.find((item) => item.id === entry.id);
+  if (adopted) adopted.adopted = true;
+  renderRecords();
+  status("Adopted spare " + slot.toUpperCase() + " · opening Mesh cycle");
+  await openMeshCycle(candidate.handoff);
+}
+
 function saveParameter(action) {
   const current=currentInputs().setup;
   action(current);
@@ -638,7 +869,7 @@ async function acceptImport(file) {
   await switchAsset(saved);
 }
 function sortedAssets(list) {
-  const order=["pair","repeat","contact","housing","chain","belt","fixture","fixtureload"];
+  const order=["pair","repeat","sparea","spareb","sparec","contact","housing","chain","belt","fixture","fixtureload"];
   const rank=(item)=>item.metadata?.sample && order.includes(item.metadata.sample) ? order.indexOf(item.metadata.sample) : -1;
   return list.toSorted((a,b)=>rank(a)-rank(b));
 }
@@ -651,6 +882,17 @@ async function initialize() {
   await switchAsset(S.assets[0]);
 }
 $("settings-form").addEventListener("submit",(event)=>{event.preventDefault(); void runReading();});
+$("tool-fields").addEventListener("input",()=>{
+  if (!S.asset || !S.tool) return;
+  const key = S.asset.id + ":" + S.tool.id;
+  const draft = {};
+  for (const control of $("tool-fields").querySelectorAll("[data-option]")) {
+    if (control.value !== "") {
+      draft[control.dataset.option] = control.type === "number" ? Number(control.value) : control.value;
+    }
+  }
+  S.fieldDraft[key] = draft;
+});
 $("view-tone").addEventListener("change",refreshImage);
 $("view-rotation").addEventListener("change",()=>{refreshImage();drawOverlay();});
 $("show-guides").addEventListener("change",drawOverlay);

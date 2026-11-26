@@ -22,6 +22,7 @@ from .residue import oil_report
 from .repeat import difference_png, difference_point, difference_report, rotation_report
 from .sections import bevel_profile, calibration_report, cross_section_report, profile_report, tracked_width_report
 from .setup import Options, SCHEMA_VERSION, Setup
+from .spares import SpareSource, cross_phase_report, spare_pair_report
 from .squareness import corrected_span_report, square_report
 from .surface import corrosion_report, luma_coverage_report, pit_mask, pit_report, scratch_report, texture_report
 from .teeth import flank_report, pitch_report, root_report, thickness_report
@@ -132,12 +133,99 @@ class Inspection:
             raise EvidenceError("Select two different originals.")
         return self.workspace.asset(key)
 
+    def _other_setup(self, other, options, snapshot_key, asset_key):
+        snapshots = options.raw.get(snapshot_key)
+        override = None
+        if snapshot_key == "mate_setup":
+            override = snapshots if isinstance(snapshots, dict) else None
+        elif isinstance(snapshots, dict):
+            override = snapshots.get(asset_key)
+        retained = self.workspace.defaults(other.key)
+        return Setup.parse(other, override, retained)
+
+    PAIR_REF_ALIASES = {
+        "a": ("spare_a", "candidate_a", "spare_a_asset", "replacement_a", "reference", "ref", "spare", "replacement"),
+        "b": ("spare_b", "candidate_b", "spare_b_asset", "replacement_b", "reference_b", "ref_b",
+              "second_reference", "spare_two"),
+    }
+
+    def pair_refs(self, raw):
+        refs = []
+        for slot, names in self.PAIR_REF_ALIASES.items():
+            for name in names:
+                key = raw.get(name)
+                if key:
+                    refs.append((slot, key))
+                    break
+        return refs
+
+    def spare_sources(self, asset, options):
+        """Resolve spare_a / spare_b photographs with their own setups."""
+        raw = options.raw
+        selected = []
+        snapshots = raw.get("spare_setups")
+        if not isinstance(snapshots, dict):
+            snapshots = {}
+            raw["spare_setups"] = snapshots
+        for slot, key in self.pair_refs(raw):
+            if key == asset.key:
+                raise EvidenceError(
+                    f"Spare {slot.upper()} must be a separate photograph with its own ruler and center.")
+            other = self.workspace.asset(key)
+            override = snapshots.get(key) or snapshots.get(slot)
+            direct = raw.get(f"spare_{slot}_setup") or raw.get(f"candidate_{slot}_setup")
+            if override is None and isinstance(direct, dict):
+                override = direct
+            spare_setup = Setup.parse(other, override, self.workspace.defaults(key))
+            snapshots[key] = spare_setup.dump()
+            selected.append(SpareSource(slot, other.key, other.title, self.raster(other), spare_setup))
+        return selected
+
+    def mate_source(self, asset, options):
+        raw = options.raw
+        key = (raw.get("mate_asset") or raw.get("driven_asset") or raw.get("spare_asset")
+               or raw.get("reference"))
+        if not key:
+            return None
+        if key == asset.key:
+            raise EvidenceError("The replacement driven wheel must come from a separate photograph.")
+        other = self.workspace.asset(key)
+        keyed = raw.get("mate_setups")
+        override = keyed.get(key) if isinstance(keyed, dict) else None
+        if override is None and isinstance(raw.get("mate_setup"), dict):
+            # Only accept a direct snapshot when the caller binds it to this asset.
+            if raw.get("mate_setup_asset", key) == key:
+                override = raw["mate_setup"]
+        mate_setup = Setup.parse(other, override, self.workspace.defaults(key))
+        raw["mate_asset"] = other.key
+        raw["mate_setup_asset"] = other.key
+        raw["mate_setup"] = mate_setup.dump()
+        if isinstance(keyed, dict):
+            keyed[key] = mate_setup.dump()
+        return SpareSource("mate", other.key, other.title, self.raster(other), mate_setup)
+
     def analyze(self, asset, tool, body):
         _, setup, options = self.input_for(asset, tool, body)
+        # Accept common top-level aliases in addition to options-scoped keys.
+        if isinstance(body, dict):
+            for key in ("spare_a", "spare_b", "reference", "reference_b", "spare_setups",
+                        "spare_a_setup", "spare_b_setup", "mate_asset", "driven_asset",
+                        "mate_setup", "center_distance_mm", "min_clearance_mm"):
+                if key in body and key not in options.raw:
+                    options.raw[key] = body[key]
         picture = self.raster(asset)
         if tool in REFERENCE_READERS:
             ref = self.reference(asset, options)
             result = REFERENCE_READERS[tool](picture, self.raster(ref), setup, options, ref.key)
+        elif tool == "pair" and self.pair_refs(options.raw):
+            sources = self.spare_sources(asset, options)
+            result = spare_pair_report(
+                picture, setup, options, sources, driver_asset=asset.key, driver_title=asset.title)
+        elif tool == "phasecycle" and (options.raw.get("mate_asset") or options.raw.get("driven_asset")
+                                       or options.raw.get("spare_asset") or options.raw.get("reference")):
+            source = self.mate_source(asset, options)
+            result = cross_phase_report(
+                picture, setup, options, source, driver_asset=asset.key, driver_title=asset.title)
         else:
             result = ANALYZERS[tool](picture, setup, options)
         return {

@@ -93,6 +93,49 @@ def gear_pair(repeat=False):
     return pil
 
 
+def spare_18(path=None):
+    """Exact-ratio 18T replacement spare, photographed alone at 8 px/mm."""
+    width, height = 1000, 640
+    buf, xs, ys, rng = backdrop(71, (41, 46, 49), size=(width, height))
+    gear(buf, xs, ys, rng, (360, 300), 133, 113, 18, 7.0)
+    pil = Image.fromarray(buf)
+    ruler(ImageDraw.Draw(pil), 556, 560, 240, [(0, "0"), (80, "10"), (160, "20"), (240, "30 mm")])
+    return pil
+
+
+def spare_17(obscured=False):
+    """17T replacement spare at 12 px/mm; the evidence variant hides a mesh-facing arc."""
+    width, height = 1000, 640
+    buf, xs, ys, rng = backdrop(11, (44, 48, 50), size=(width, height))
+    cx, cy = 402, 298
+    gear(buf, xs, ys, rng, (cx, cy), 190, 170, 17, 19.0)
+    if obscured:
+        dx, dy = xs - cx, ys - cy
+        radial = np.hypot(dx, dy)
+        angle = (np.degrees(np.arctan2(dy, dx)) - 19.0) % 360
+        cover = (angle > 168) & (angle < 186) & (radial > 96) & (radial < 232)
+        patch_rng = np.random.default_rng(101)
+        patch = np.empty_like(buf)
+        patch[:, :, :3] = np.clip(
+            np.asarray((48, 52, 53))[None, None, :] + patch_rng.normal(0, 3.0, (height, width, 1)), 0, 255)
+        patch[:, :, 3] = 255
+        buf[cover] = patch[cover]
+    pil = Image.fromarray(buf)
+    ruler(ImageDraw.Draw(pil), 560, 575, 360, [(0, "0"), (120, "10"), (240, "20"), (360, "30 mm")])
+    return pil
+
+
+def spare_setup(center, inner, outer, region, ruler_pos, span):
+    left, top = ruler_pos
+    return {
+        "center": pt(*center), "mate": pt(center[0] + 340, center[1]),
+        "inner": inner, "outer": outer, "radius_mate": outer - 20,
+        "phase": 0, "box": box(*region), "start": pt(region[0] + 40, center[1]),
+        "end": pt(region[0] + region[2] - 260, center[1]),
+        "scale": {"a": pt(left, top), "b": pt(left + span, top), "distance_mm": 30},
+    }
+
+
 def contact_strip():
     buf, x, y, rng = backdrop(53, (49, 53, 55))
     active = (x >= 142) & (x < 970) & (y >= 165) & (y < 457)
@@ -213,6 +256,15 @@ def main():
         ("pair", "G12 · Rebuilt gear pair", "Bench A", "Inspect the 24-tooth driver and 18-tooth mating wheel.", "pitch", gear_pair(), primary, pair_options),
         ("repeat", "G13 · Second stop", "Bench A", "Repeat of G12 with a rotational shift and a translated shaft.", "outline", gear_pair(True), dupe,
          {"repeat": {"ref_scale": 1}, "rotation": {"motion_ring": 201, "motion_range": 9}, "shift": {"search_pixels": 7}, "skid": {"search_pixels": 7}}),
+        ("sparea", "G12-S1 · 18T replacement spare", "Spare",
+         "Separately photographed 18-tooth spare with its own ruler and axis. Exact ratio match to the G12 mate.", "outline", spare_18(),
+         spare_setup((360, 300), 96, 152, (60, 45, 880, 560), (556, 560), 240), {}),
+        ("spareb", "G12-S2 · 17T replacement spare", "Spare",
+         "Separately photographed 17-tooth spare with its own ruler and axis. Slightly farther ratio, larger cycle clearance.", "outline", spare_17(),
+         spare_setup((402, 298), 140, 216, (50, 40, 910, 575), (560, 575), 360), {}),
+        ("sparec", "G12-S3 · rim-obscured spare (evidence exercise)", "Spare",
+         "17-tooth spare whose mesh-facing rim is hidden. Gear pair fit marks missing evidence and cannot certify the full cycle.", "outline", spare_17(True),
+         spare_setup((402, 298), 140, 216, (50, 40, 910, 575), (560, 575), 360), {}),
         ("contact", "C07 · Blue compound strip", "Drive face", "Asymmetric toe and heel patches, plus a transparent strip.", "contact", contact_strip(),
          setup((553, 310), (801, 308), 100, 240, (149, 171, 813, 279), ((172, 313), (928, 313)), (276, 505, 300), 30), {}),
         ("housing", "H05 · Dowel housing", "Fixture", "Eight machining holes and a bearing seat.", "bolt", housing(),
