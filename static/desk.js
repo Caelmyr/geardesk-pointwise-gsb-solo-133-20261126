@@ -6,7 +6,7 @@ const S = {
   result: null, inputs: null, entry: null, reading: [], marker: null, cropStart: null, cropEnd: null,
   generation: 0, request: 0, proofURL: "", dossierURL: "", pdfURL: "",
 };
-const paint = {mint:"#8ce2c8", amber:"#ffd078", violet:"#d9c4f9", ghost:"#e9ece0a0"};
+const paint = {mint:"#8ce2c8", amber:"#ffd078", violet:"#d9c4f9", azure:"#8cc8f0", ghost:"#e9ece0a0"};
 const scalar = (value) => value === null || value === undefined ? "—" :
   typeof value === "object" ? JSON.stringify(value) : String(value);
 
@@ -416,7 +416,7 @@ function drawGraph() {
     const x=left+(right-left)*t;
     ctx.fillText((x0+(x1-x0)*t).toPrecision(3),x-8,bottom+14);
   }
-  ctx.strokeStyle = track.tone === "amber" ? "#ad6b31" : track.tone === "violet" ? "#776a98" : "#428478";
+  ctx.strokeStyle = track.tone === "amber" ? "#ad6b31" : track.tone === "violet" ? "#776a98" : track.tone === "azure" ? "#3f78a8" : "#428478";
   ctx.lineWidth = 1.45;
   ctx.beginPath();
   let open = false, previous = null;

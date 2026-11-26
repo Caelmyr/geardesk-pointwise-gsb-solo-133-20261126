@@ -30,7 +30,7 @@ Every bundled input is simulated. The PNGs were rendered from deterministic geom
 - **G13** is the repeat photograph of the same fixture after a second stop. Use **Travel between stops** for a local angular estimate and **Repeat comparison** for pixel evidence.
 - **C07** contains a blue compound impression with an unavailable band through it. Open **Contact impression**, then **Compound mask**, or use **Flank edge loading** to inspect outer lanes.
 - **H05** has eight dowel and fastener openings and a bearing seat. Use **Bolt pattern** or **Fastener & dowel holes**.
-- **R04** has eleven visible rollers and one covered roller. **Chain elongation** flags the enlarged interval as a gap.
+- **R04** has eleven visible rollers and one covered roller. **Chain elongation** flags the enlarged interval as a gap. The span recheck solves the whole link count across the cover jointly: enter the accepted per-link length limits and, when known, the total links from the first to the last photographed roller. An ambiguous total lets you compare the full-span elongation range against the single reading from the longest segment whose link count is fixed; the adopted line is drawn only between the real supporting rollers, and hidden rollers are never filled in.
 - **T09** shows a timing belt with a low crest and a backing departure. Use **Timing belt pitch**, **Timing tooth wear** or **Belt backing**.
 - **F02** shows a groove with varying width. **Guide groove width** is ready at its initial marks. For **Fixture seating step**, set section A and B to (116, 412) and (990, 412).
 - **F03** shows the fixture under load, with a rigid camera shift and local movement of a seating pad. Its preset names F02 as the repeat photograph.
