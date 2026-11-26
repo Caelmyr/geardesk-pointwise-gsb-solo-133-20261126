@@ -49,7 +49,7 @@
         </div>
         <div class="viewfoot">
           <div id="marker-control" class="marker-control">
-            <label>On-image action<select id="mark-mode" aria-label="On-image action"><option value="probe">Probe pixel</option><option value="center">Shaft center</option><option value="mate">Mating center</option><option value="start">Section A</option><option value="end">Section B</option><option value="scale-a">Scale A</option><option value="scale-b">Scale B</option><option value="box">Draw crop</option></select></label>
+            <label>On-image action<select id="mark-mode" aria-label="On-image action"><option value="probe">Probe pixel</option><option value="center">Shaft center</option><option value="mate">Mating center</option><option value="start">Section A</option><option value="end">Section B</option><option value="scale-a">Scale A</option><option value="scale-b">Scale B</option><option value="ruler-zero">Ruler zero line</option><option value="ruler-direction">Ruler direction point</option><option value="ruler-work">Near-workpiece point</option><option value="box">Draw crop</option></select></label>
           </div>
           <span id="last-point" aria-live="polite">Original pixel coordinates</span>
           <div class="proof-actions" id="image-outputs"></div>
@@ -91,6 +91,7 @@
         <p id="tool-description"></p>
         <form id="settings-form">
           <div id="tool-fields" class="fields"></div>
+          <div id="ruler-panel" class="ruler-panel" hidden></div>
           <details id="setup-panel">
             <summary>Original coordinates</summary>
             <div id="setup-fields"></div>

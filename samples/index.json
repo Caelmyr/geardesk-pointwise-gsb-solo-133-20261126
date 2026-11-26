@@ -475,5 +475,66 @@
         "reference": "99687964d94b4188e999e8424cfa43250181c0569754b883dc01f4436afbb93a"
       }
     }
+  },
+  {
+    "key": "rulerbench",
+    "file": "rulerbench.png",
+    "title": "RB-17 · Tilted ruler under oilcloth",
+    "tag": "Capture checks",
+    "issue": "Perspective tick spacing, covered short marks and scratches beside true lines.",
+    "primary_tool": "caliper",
+    "setup": {
+      "center": {
+        "x": 560,
+        "y": 300
+      },
+      "mate": {
+        "x": 760,
+        "y": 306
+      },
+      "inner": 120,
+      "outer": 230,
+      "phase": 0,
+      "radius_mate": 160,
+      "box": {
+        "x": 60,
+        "y": 150,
+        "width": 1000,
+        "height": 420
+      },
+      "start": {
+        "x": 430,
+        "y": 300
+      },
+      "end": {
+        "x": 772,
+        "y": 306
+      },
+      "scale": {
+        "a": {
+          "x": 196.0,
+          "y": 522.0
+        },
+        "b": {
+          "x": 496.15,
+          "y": 558.85
+        },
+        "distance_mm": 30
+      },
+      "ruler": {
+        "zero": {
+          "x": 196.0,
+          "y": 522.0
+        },
+        "work": {
+          "x": 600,
+          "y": 303
+        },
+        "adopt": "manual",
+        "calibration": null,
+        "direction": null
+      }
+    },
+    "tool_options": {}
   }
 ]

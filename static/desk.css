@@ -131,3 +131,31 @@ dialog::backdrop{background:#16272399}
 @media(max-width:1240px){.layout{grid-template-columns:188px minmax(320px,1fr) 245px}.work-area{padding-left:12px;padding-right:12px}.viewer label{font-size:0}.viewer label.toggle{font-size:10px}.source-info{font-size:9px}}
 @media(max-width:970px){.layout{grid-template-columns:163px minmax(370px,1fr)}.inspector{grid-column:2;padding:0 12px 15px;grid-template-columns:1fr 1fr}.sidebar{grid-row:1/3}.masthead{padding:0 12px}.work-header{align-items:start}}
 @media(max-width:620px){.layout{display:block}.masthead{height:58px}.brand{font-size:20px}.top-actions{gap:5px}.import-button{font-size:11px}.sidebar{min-height:0;padding:9px}.navigation{margin-top:10px}.asset-list{grid-template-columns:repeat(3,1fr)}.work-area{padding:10px}.inspector{padding:8px;display:grid}.result-grid{grid-template-columns:1fr}.crumb{font-size:9px}.source-info .simulated{white-space:normal}.viewbar span{display:none}#dossier-assets{grid-template-columns:1fr}.nav-group[open] section{grid-template-columns:1fr 1fr}}
+
+/* Optical caliper: engraved ruler detection + adoption */
+.ruler-panel{border:1px solid #cfd8c8;background:#eef2e7;border-radius:6px;padding:9px;margin:2px 0 11px;display:grid;gap:8px}
+.ruler-picker{display:flex;flex-wrap:wrap;gap:5px}
+.ruler-pick{font-size:10.5px;padding:5px 7px}
+.ruler-pick.active{background:#24574e;color:#f4f6e9;border-color:#24574e}
+.ruler-hint{font-size:10.5px;color:#5a7064;line-height:1.45}
+.ruler-actions{display:flex;gap:6px}
+.ruler-actions .secondary{flex:1}
+.ruler-chips{display:flex;flex-wrap:wrap;gap:4px}
+.ruler-chip{font:10px var(--mono);border-radius:20px;padding:2px 8px;border:1px solid #c7d2c2;background:#f7f8f0;color:#3c564b}
+.ruler-chip.mint{border-color:#7fb8a6;color:#1d6b58}
+.ruler-chip.amber{border-color:#d8b06c;color:#8a5a17}
+.ruler-chip.coral{border-color:#df9584;color:#9a402e}
+.ruler-chip.sky{border-color:#8fb6d8;color:#2c5d86}
+.ruler-verify{font-size:10px;color:#46695d;border-left:2px solid #7fae9d;padding-left:7px}
+.scale-cards{display:grid;gap:6px}
+.scale-card{border:1px solid #d2d8cb;border-radius:5px;background:#faf9f1;padding:8px;display:grid;gap:3px}
+.scale-card h4{margin:0;font-size:11.5px;font-weight:720;color:#2c4c42}
+.scale-card .scale-value{font:640 15px var(--mono);color:#1d5247}
+.scale-card small{font-size:10px;color:#6b7a70;line-height:1.4}
+.scale-card.local{border-left:3px solid #5f97c9}
+.scale-card.global{border-left:3px solid #9a7fc9}
+.scale-card.manual{border-left:3px solid #8aa393}
+.scale-card.adopted{box-shadow:inset 0 0 0 1px #4d8a72;background:#f1f7ec}
+.scale-card button{justify-self:start;margin-top:3px;font-size:10.5px}
+.adopt-state{color:#2e7048;font-size:10.5px}
+.ruler-continue{margin-top:2px}

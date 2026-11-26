@@ -20,14 +20,44 @@ def cross_section_report(picture, setup, options):
     supported = mean[np.isfinite(mean)]
     if supported.size < 4:
         raise EvidenceError("The cross-section has fewer than four supported pixels.")
+    # The profile pixels and brightness always come from the original image.
+    # Only the pixel -> millimetre mapping changes with an adopted ruler.
+    from .ruler import adopted_calibration
+
+    calibration = adopted_calibration(setup)
+    if calibration is not None:
+        distance_mm = calibration.along_mm(positions, xs[half], ys[half])
+        line_mm = calibration.physical(positions[-1])
+    else:
+        distance_mm = setup.scale.physical(positions)
+        line_mm = setup.scale.physical(positions[-1])
     result = Result("section", "Cross-section intensity", setup.box)
     result.metric("Line length", scalar(positions[-1]), "px")
-    result.metric("Line length", scalar(setup.scale.physical(positions[-1])), "mm")
+    result.metric("Line length", scalar(line_mm), "mm")
+    if calibration is not None:
+        result.metric("Ruler scale", scalar(calibration.mm_per_pixel, 7),
+                      "mm/px · " + calibration.mode)
+        coverage = calibration.coverage(xs[half], ys[half])
+        result.metric("Millimetre-mapped samples", scalar(coverage * 100, 1), "%")
+        if calibration.bounded:
+            result.note(
+                "Local true-mark support limits Distance mm to divisions "
+                f"{calibration.k_min:g}–{calibration.k_max:g}; elsewhere Distance px "
+                "is retained and Distance mm is blank. Brightness is sampled from the original.",
+                "warn")
+        else:
+            result.note("Full-ruler scale converts the whole section; brightness is sampled "
+                        "from the original image.")
     result.metric("Supported length", scalar(np.mean(support > 0) * 100, 2), "%")
     result.metric("Dark samples", int(np.count_nonzero(supported < low)))
     result.metric("Bright samples", int(np.count_nonzero(supported > high)))
     result.overlays.append(line([(start.x, start.y), (end.x, end.y)], "Cross-section"))
     result.traces.append(trace("Mean luma", formatted_series(positions, mean), unit="luma"))
+    if calibration is not None and calibration.bounded:
+        result.traces.append(trace(
+            "Mean luma vs local mm",
+            [[scalar(x, 4), scalar(y)] for x, y in zip(distance_mm, mean)],
+            "violet", "luma"))
     result.traces.append(trace("Pixel support", formatted_series(positions, support), "violet", "px"))
     for gap in runs(support == 0):
         if gap.length < 3:
@@ -38,7 +68,7 @@ def cross_section_report(picture, setup, options):
     stride = max(1, len(positions) // 100)
     for i in range(0, len(positions), stride):
         result.rows.append({
-            "Distance px": scalar(positions[i]), "Distance mm": scalar(setup.scale.physical(positions[i])),
+            "Distance px": scalar(positions[i]), "Distance mm": scalar(distance_mm[i]),
             "Original X": scalar(xs[half, i]), "Original Y": scalar(ys[half, i]),
             "Mean luma": scalar(mean[i]), "Opaque pixels": int(support[i]),
         })
@@ -210,24 +240,37 @@ def bevel_profile(picture, setup, options):
 
 
 def calibration_report(picture, setup, options):
+    ruler_config = getattr(setup, "ruler", None)
+    if ruler_config is not None and ruler_config.zero is not None:
+        from .ruler import ruler_caliper_report
+
+        base = manual_calibration_report(picture, setup, options, required=False)
+        return ruler_caliper_report(picture, setup, options, base)
+    return manual_calibration_report(picture, setup, options, required=True)
+
+
+def manual_calibration_report(picture, setup, options, required=True):
     scale = setup.scale
     start, end = setup.section()
-    if not scale.mm_per_pixel:
+    if required and not scale.mm_per_pixel:
         raise EvidenceError("Enter the known distance between the scale points first.")
     length = start.distance(end)
     angle = np.degrees(np.arctan2(end.y - start.y, end.x - start.x))
     uncertainty = options.number("endpoint_uncertainty", .5, 0, 10)
-    minimum = max(0, length - 2 * uncertainty) * scale.millimeters / (scale.pixels + 2 * uncertainty)
-    if scale.pixels <= 2 * uncertainty:
-        maximum = None
-    else:
-        maximum = (length + 2 * uncertainty) * scale.millimeters / (scale.pixels - 2 * uncertainty)
     result = Result("caliper", "Optical caliper", setup.box)
     result.metric("Measured span", scalar(scale.physical(length)), "mm")
     result.metric("Screen length", scalar(length), "px")
     result.metric("Reference scale", scalar(scale.mm_per_pixel, 7), "mm/px")
     result.metric("Line angle", scalar(angle, 2), "°")
-    result.metric("Placement range", f"{scalar(minimum, 3)} – {scalar(maximum, 3)}" if maximum is not None else "Unbounded", "mm")
+    if scale.mm_per_pixel:
+        minimum = max(0, length - 2 * uncertainty) * scale.millimeters / (scale.pixels + 2 * uncertainty)
+        if scale.pixels <= 2 * uncertainty:
+            maximum = None
+        else:
+            maximum = (length + 2 * uncertainty) * scale.millimeters / (scale.pixels - 2 * uncertainty)
+        result.metric("Placement range", f"{scalar(minimum, 3)} – {scalar(maximum, 3)}" if maximum is not None else "Unbounded", "mm")
+    else:
+        result.metric("Placement range", "Set reference distance", "")
     for a, b, name, tone in ((start, end, "Measuring span", "mint"), (scale.start, scale.end, "Known scale", "violet")):
         result.overlays.append(line([(a.x, a.y), (b.x, b.y)], name, tone))
         for index, point in enumerate([a, b], start=1):

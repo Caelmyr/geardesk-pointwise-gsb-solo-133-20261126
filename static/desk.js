@@ -6,7 +6,7 @@ const S = {
   result: null, inputs: null, entry: null, reading: [], marker: null, cropStart: null, cropEnd: null,
   generation: 0, request: 0, proofURL: "", dossierURL: "", pdfURL: "",
 };
-const paint = {mint:"#8ce2c8", amber:"#ffd078", violet:"#d9c4f9", ghost:"#e9ece0a0"};
+const paint = {mint:"#8ce2c8", amber:"#ffd078", violet:"#d9c4f9", ghost:"#e9ece0a0", coral:"#ff9a86", sky:"#8fc7ff"};
 const scalar = (value) => value === null || value === undefined ? "—" :
   typeof value === "object" ? JSON.stringify(value) : String(value);
 
@@ -124,22 +124,158 @@ function setToolFields(override = {}) {
     target.append(label);
   }
 }
+
+const RULER_PICK_MODES = [
+  ["ruler-zero", "Point zero line"],
+  ["ruler-direction", "Direction point"],
+  ["ruler-work", "Near-workpiece group"],
+];
+function renderRulerPanel() {
+  const root = $("ruler-panel");
+  if (!root) return;
+  if (S.tool?.id !== "caliper") {
+    root.hidden = true;
+    root.replaceChildren();
+    return;
+  }
+  root.hidden = false;
+  root.replaceChildren();
+  const ruler = S.setup?.ruler || {};
+  const info = S.result?.payload?.ruler || null;
+  const adopted = ruler.adopt || info?.adopted || "manual";
+
+  const picker = node("div", undefined, "ruler-picker");
+  for (const [mode, label] of RULER_PICK_MODES) {
+    const pick = button(label, "quiet ruler-pick" + ($("mark-mode").value === mode ? " active" : ""), () => {
+      $("mark-mode").value = mode;
+      $("stage").focus();
+      setStatusHint(mode);
+      renderRulerPanel();
+    });
+    pick.setAttribute("aria-pressed", String($("mark-mode").value === mode));
+    picker.append(pick);
+  }
+  root.append(picker);
+
+  const where = node("p", undefined, "ruler-hint");
+  if (ruler.zero) {
+    where.textContent = `Zero anchored at original (${ruler.zero.x}, ${ruler.zero.y}). `
+      + "Set mm per division and long-every in the fields, then Find tick marks.";
+  } else {
+    where.textContent = "Choose “Point zero line” and click the zero engraved tick. "
+      + "The ruler direction follows Scale A→B, or mark a direction point.";
+  }
+  root.append(where);
+
+  const actions = node("div", undefined, "ruler-actions");
+  if (!ruler.zero && S.setup?.scale?.a) {
+    actions.append(button("Use Scale A as zero", "secondary", () => {
+      saveParameter((item) => { if (item.scale?.a) setAt(item, "ruler.zero", {x: item.scale.a.x, y: item.scale.a.y}); });
+      renderRulerPanel();
+      return runReading().then(renderRulerPanel).catch(failed);
+    }));
+  }
+  actions.append(button("Find tick marks", ruler.zero ? "secondary" : "quiet",
+    () => runReading().then(renderRulerPanel).catch(failed)));
+  root.append(actions);
+
+  if (info?.counts) {
+    const chips = node("div", undefined, "ruler-chips");
+    const c = info.counts;
+    for (const [label, value, tone] of [
+      ["True marks", c.visible, "mint"], ["Inferred / covered", c.inferred, "amber"],
+      ["Unnumbered scratches", c.rejected, "coral"], ["Reliable", c.reliable, "sky"]]) {
+      chips.append(node("span", `${value} ${label}`, "ruler-chip " + tone));
+    }
+    root.append(chips);
+    if (info.verification?.message) root.append(node("p", info.verification.message, "ruler-verify"));
+  }
+
+  const cards = node("div", undefined, "scale-cards");
+  cards.append(manualScaleCard(adopted));
+  if (info?.global) cards.append(scaleProposalCard("global", info.global, adopted));
+  if (info?.local) cards.append(scaleProposalCard("local", info.local, adopted));
+  root.append(cards);
+
+  if (adopted === "local" || adopted === "global") {
+    const go = button("Continue to Cross-section intensity →", "primary ruler-continue",
+      () => switchTool("section").then(() => { $("mark-mode").value = "start"; }).catch(failed));
+    root.append(go);
+    root.append(node("p", adopted === "local"
+      ? "On Cross-section intensity, Distance mm is filled only inside the local true-mark span; beyond it Distance px remains."
+      : "On Cross-section intensity, the full-ruler ratio converts the whole line.", "ruler-hint"));
+  }
+}
+function setStatusHint(mode) {
+  const hints = {
+    "ruler-zero": "Click the zero engraved line.",
+    "ruler-direction": "Click a point towards increasing division numbers.",
+    "ruler-work": "Click near the workpiece whose local scale matters.",
+  };
+  if (hints[mode]) $("last-point").textContent = hints[mode];
+}
+function manualScaleCard(adopted) {
+  const scale = S.setup?.scale || {};
+  const ratio = scale.mm_per_px ?? scale.mm_per_pixel;
+  const card = node("div", undefined, "scale-card manual" + (adopted === "manual" ? " adopted" : ""));
+  card.append(node("h4", undefined, "Manual two-point ruler"));
+  card.append(node("p", ratio ? `${scalar(ratio, 6)} mm/px · ${scale.distance_mm} mm` : "No reference distance set", "scale-value"));
+  card.append(node("small", "The original Scale A/B calibration, kept unchanged."));
+  if (adopted === "manual") card.append(node("strong", "✓ In use", "adopt-state"));
+  else card.append(button("Use manual ruler", "quiet", () => adoptRuler("manual", null).catch(failed)));
+  return card;
+}
+function scaleProposalCard(kind, proposal, adopted) {
+  const card = node("div", undefined, "scale-card " + kind + (adopted === kind ? " adopted" : ""));
+  card.append(node("h4", proposal.name || kind));
+  card.append(node("p", `${scalar(proposal.mm_per_pixel, 6)} mm/px`, "scale-value"));
+  const detail = kind === "global"
+    ? `Farthest reliable marks ${proposal.first_index} ↔ ${proposal.last_index} · ${proposal.span_mm} mm`
+    : `True marks ${proposal.k_min}–${proposal.k_max} near the work · ${proposal.mark_count} lines`;
+  card.append(node("small", detail));
+  if (adopted === kind) card.append(node("strong", "✓ Adopted", "adopt-state"));
+  else card.append(button("Adopt " + (kind === "global" ? "full-ruler" : "local") + " scale",
+    "secondary", () => adoptRuler(kind, proposal.calibration).catch(failed)));
+  return card;
+}
+async function adoptRuler(kind, calibration) {
+  const inputs = currentInputs();
+  const setup = inputs.setup;
+  setup.ruler = setup.ruler || {zero: null, direction: null, work: null};
+  setup.ruler.adopt = kind;
+  if (kind === "manual") setup.ruler.calibration = null;
+  else setup.ruler.calibration = calibration;
+  S.setup = setup;
+  setSetupFields();
+  renderRulerPanel();
+  const saved = await api(path("/setup"), {method: "PUT", body: S.setup});
+  S.setup = saved;
+  setSetupFields();
+  await runReading();
+  renderRulerPanel();
+}
 function coordOptions() {
   return [
     ["Inspection crop", [["box.x","Left"],["box.y","Top"],["box.width","Width"],["box.height","Height"]]],
     ["Wheel marks", [["center.x","Shaft X"],["center.y","Shaft Y"],["mate.x","Mate X"],["mate.y","Mate Y"],
       ["inner","Inner radius"],["outer","Outer radius"],["radius_mate","Mate radius"],["phase","Index angle"]]],
     ["Section ends", [["start.x","Section A X"],["start.y","Section A Y"],["end.x","Section B X"],["end.y","Section B Y"]]],
+    ["Ruler ticks", [["ruler.zero.x","Ruler zero X"],["ruler.zero.y","Ruler zero Y"],
+      ["ruler.direction.x","Direction X"],["ruler.direction.y","Direction Y"],
+      ["ruler.work.x","Near-work X"],["ruler.work.y","Near-work Y"]]],
     ["Scale reference", [["scale.a.x","Scale A X"],["scale.a.y","Scale A Y"],["scale.b.x","Scale B X"],["scale.b.y","Scale B Y"],["scale.distance_mm","Known distance (mm)"]]],
   ];
 }
 function objectAt(object, key) {
-  return key.split(".").reduce((entry, name) => entry[name], object);
+  return key.split(".").reduce((entry, name) => (entry == null ? undefined : entry[name]), object);
 }
 function setAt(object, key, value) {
   const parts = key.split(".");
   const name = parts.pop();
-  const entry = parts.reduce((source, part) => source[part], object);
+  const entry = parts.reduce((source, part) => {
+    if (source[part] == null || typeof source[part] !== "object") source[part] = {};
+    return source[part];
+  }, object);
   entry[name] = value;
 }
 function setSetupFields() {
@@ -227,6 +363,7 @@ async function switchTool(id) {
   setToolFields();
   composeOutputs();
   renderEntry();
+  renderRulerPanel();
   await Promise.all([runReading(ticket), loadReadings(ticket)]);
 }
 function clearResult() {
@@ -285,6 +422,7 @@ function renderResult() {
   $("row-count").textContent = data.rows.length + " rows";
   $("result-table").replaceChildren(makeTable(data.rows, true));
   drawOverlay();
+  renderRulerPanel();
 }
 function makeTable(rows, probeCoordinates = false) {
   if (!rows.length) return node("p", "No readings to show.");
@@ -351,6 +489,7 @@ function drawOverlay() {
     const current = S.result?.box || S.setup?.box;
     ctx.strokeStyle = "#dfd9b486";
     if (current) strokeBox(current, ctx.strokeStyle);
+    const denseLabels = [];
     for (const mark of S.result?.overlays || []) {
       const color = paint[mark.tone] || paint.mint;
       ctx.strokeStyle = color;
@@ -359,7 +498,7 @@ function drawOverlay() {
         ctx.beginPath();
         ctx.arc(x,y,2.5 * ratio,0,2 * Math.PI);
         ctx.stroke();
-        markLabel(mark.label, x + ratio, y, color);
+        if (!mark.minor_label) markLabel(mark.label, x + ratio, y, color);
       } else if (mark.kind === "rect") {
         const [x,y] = strokeBox(mark.box,color,mark.tone !== "ghost");
         markLabel(mark.label,x,y,color);
@@ -370,9 +509,29 @@ function drawOverlay() {
           if (i++ === 0) ctx.moveTo(...projected(x,y));
           else ctx.lineTo(...projected(x,y));
         }
+        if (Array.isArray(mark.dash) && mark.dash.length) {
+          ctx.setLineDash(mark.dash.map((value) => value * ratio));
+        }
         ctx.stroke();
-        markLabel(mark.label,...projected(...mark.points[0]),color);
+        ctx.setLineDash([]);
+        if (mark.dense && mark.label) denseLabels.push(mark);
+        else markLabel(mark.label,...projected(...mark.points[0]),color);
       }
+    }
+    // Thin integer tick labels so neighbouring numbers never overprint. Major
+    // (zero / every fifth) labels win first; remaining gaps admit minor labels.
+    if (denseLabels.length) {
+      const gap = 27 * ratio;
+      const accepted = [];
+      const fits = (x, y, factor) => accepted.every((p) => Math.hypot(p[0] - x, p[1] - y) >= gap * factor);
+      const drawDense = (mark, factor) => {
+        const [x, y] = mark.points[0];
+        if (!fits(x, y, factor)) return;
+        accepted.push([x, y]);
+        markLabel(mark.label, ...projected(x, y), paint[mark.tone] || paint.mint);
+      };
+      denseLabels.filter((m) => m.major).forEach((m) => drawDense(m, 0.8));
+      denseLabels.filter((m) => !m.major).forEach((m) => drawDense(m, 0.92));
     }
   }
   if (S.cropStart && S.cropEnd) {
@@ -638,7 +797,7 @@ async function acceptImport(file) {
   await switchAsset(saved);
 }
 function sortedAssets(list) {
-  const order=["pair","repeat","contact","housing","chain","belt","fixture","fixtureload"];
+  const order=["pair","repeat","contact","housing","chain","belt","fixture","fixtureload","rulerbench"];
   const rank=(item)=>item.metadata?.sample && order.includes(item.metadata.sample) ? order.indexOf(item.metadata.sample) : -1;
   return list.toSorted((a,b)=>rank(a)-rank(b));
 }
@@ -667,11 +826,25 @@ $("stage").addEventListener("pointerdown",(event)=>{
     $("stage").setPointerCapture(event.pointerId);
     return;
   }
-  const dest=mode.startsWith("scale-") ? "scale."+mode.slice(6) : mode;
-  saveParameter((item)=>setAt(item,dest,point));
-  S.marker=point;
-  $("last-point").textContent="x "+point.x+" · y "+point.y;
+  const markPaths = {
+    "ruler-zero": "ruler.zero",
+    "ruler-direction": "ruler.direction",
+    "ruler-work": "ruler.work",
+  };
+  const dest = markPaths[mode] || (mode.startsWith("scale-") ? "scale." + mode.slice(6) : mode);
+  saveParameter((item) => setAt(item, dest, point));
+  S.marker = point;
+  $("last-point").textContent = "x " + point.x + " · y " + point.y;
   drawOverlay();
+  if (mode === "ruler-zero" || mode === "ruler-direction" || mode === "ruler-work") {
+    renderRulerPanel();
+    void runReading().then(renderRulerPanel).catch(failed);
+  } else if (mode === "start" && S.tool?.id === "section") {
+    $("mark-mode").value = "end";
+    $("last-point").textContent = "Section A set — now click Section B.";
+  } else if (mode === "end" && S.tool?.id === "section") {
+    void runReading().catch(failed);
+  }
 });
 $("stage").addEventListener("pointermove",(event)=>{
   if (!S.cropStart) return;

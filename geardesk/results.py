@@ -31,8 +31,12 @@ def dot(x, y, label="", tone="mint"):
     return {"kind": "point", "x": scalar(x, 4), "y": scalar(y, 4), "label": label, "tone": tone}
 
 
-def line(points, label="", tone="mint"):
-    return {"kind": "line", "points": [[scalar(x, 4), scalar(y, 4)] for x, y in points], "label": label, "tone": tone}
+def line(points, label="", tone="mint", dash=None):
+    overlay = {"kind": "line", "points": [[scalar(x, 4), scalar(y, 4)] for x, y in points],
+               "label": label, "tone": tone}
+    if dash:
+        overlay["dash"] = list(dash)
+    return overlay
 
 
 def trace(title, points, tone="mint", unit="", y_format=None):

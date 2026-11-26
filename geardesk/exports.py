@@ -16,6 +16,8 @@ COLORS = {
     "amber": (248, 183, 107, 238),
     "violet": (207, 175, 255, 238),
     "ghost": (218, 226, 227, 132),
+    "coral": (255, 154, 134, 238),
+    "sky": (143, 199, 255, 238),
 }
 
 
@@ -165,7 +167,23 @@ def proof_image(picture, reading, asset):
         elif kind == "line":
             points = [project(*point) for point in item["points"]]
             if len(points) >= 2:
-                draw.line(points, fill=color, width=2)
+                dash = item.get("dash")
+                if dash:
+                    on = max(2.0, float(dash[0]) * scale)
+                    off = max(1.0, float(dash[1] if len(dash) > 1 else dash[0]) * scale)
+                    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                        length = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+                        if length < 1:
+                            continue
+                        ux, uy = (x1 - x0) / length, (y1 - y0) / length
+                        travelled = 0.0
+                        while travelled < length:
+                            end = min(length, travelled + on)
+                            draw.line((x0 + ux * travelled, y0 + uy * travelled,
+                                       x0 + ux * end, y0 + uy * end), fill=color, width=2)
+                            travelled += on + off
+                else:
+                    draw.line(points, fill=color, width=2)
                 _tag(draw, points[0], label, color, 140)
         elif kind == "point":
             x, y = project(item["x"], item["y"])

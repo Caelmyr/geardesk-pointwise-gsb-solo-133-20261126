@@ -247,8 +247,15 @@ TOOLS = (
          "Put the guide close to the target wall. Departure is relative to a fitted straight or smooth datum.",
          (field("trend_order", "Datum order", value=1, step=1), *EDGE_TRACK)),
     Tool("caliper", "Optical caliper", "photo",
-         "Mark a known physical span and two points on the part in the same plane.",
-         (field("endpoint_uncertainty", "Placement allowance per mark (px)", value=.5, step=.1),)),
+         "Mark the ruler zero and read engraved divisions along the existing ruler direction. "
+         "Compare the farthest-mark and near-workpiece scales, then adopt one for section mm reads. "
+         "The manual two-point scale stays available.",
+         (field("division_mm", "Millimetres per small division", value=1, step=.1),
+          field("long_every", "Long mark every N divisions", value=5, step=1),
+          field("pitch_px", "Nominal division pixels (blank = auto)", step=.1),
+          field("tick_length", "Tick search length (px)", value=24, step=1),
+          field("local_window_mm", "Local group window (mm)", value=12, step=.5),
+          field("endpoint_uncertainty", "Placement allowance per mark (px)", value=.5, step=.1))),
     Tool("square", "Camera squareness", "photo",
          "Choose a genuinely round bore. An apparent ellipse can reveal camera tilt.",
          (field("tilt_limit", "Desired upper tilt (°)", value=10, step=.1), *BORE)),

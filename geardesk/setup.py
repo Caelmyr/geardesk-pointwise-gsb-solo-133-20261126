@@ -71,6 +71,55 @@ class Scale:
 
 
 @dataclass(frozen=True)
+class RulerConfig:
+    """User-named ruler anchors and the adopted engraved-mark calibration."""
+
+    zero: Point | None = None
+    direction: Point | None = None
+    work: Point | None = None
+    adopt: str = "manual"
+    calibration: dict | None = None
+
+    @classmethod
+    def parse(cls, raw, width, height):
+        if raw is None:
+            return cls()
+        if not isinstance(raw, dict):
+            raise GearDeskError("Ruler setup must be an object.")
+
+        def optional_point(key, label):
+            value = raw.get(key)
+            if value is None:
+                return None
+            if isinstance(value, dict) and (value.get("x") is None or value.get("y") is None):
+                return None
+            return Point.parse(value, width, height, label)
+
+        adopt = raw.get("adopt", "manual")
+        if adopt not in ("manual", "global", "local"):
+            raise GearDeskError("Ruler adoption must be manual, global or local.")
+        calibration = raw.get("calibration")
+        if calibration is not None and not isinstance(calibration, dict):
+            raise GearDeskError("Ruler calibration must be an object.")
+        return cls(
+            optional_point("zero", "Ruler zero line"),
+            optional_point("direction", "Ruler direction"),
+            optional_point("work", "Near-workpiece point"),
+            adopt,
+            calibration,
+        )
+
+    def dump(self):
+        return {
+            "zero": None if self.zero is None else self.zero.dump(),
+            "direction": None if self.direction is None else self.direction.dump(),
+            "work": None if self.work is None else self.work.dump(),
+            "adopt": self.adopt,
+            "calibration": self.calibration,
+        }
+
+
+@dataclass(frozen=True)
 class Setup:
     box: Box
     center: Point
@@ -84,6 +133,7 @@ class Setup:
     end: Point
     width: int
     height: int
+    ruler: RulerConfig = None
 
     @classmethod
     def defaults(cls, asset):
@@ -104,6 +154,8 @@ class Setup:
             "scale": {"a": line_a, "b": line_b, "distance_mm": 0},
             "start": {"x": (width - 1) * .22, "y": edge * .5},
             "end": {"x": (width - 1) * .76, "y": edge * .5},
+            "ruler": {"zero": None, "direction": None, "work": None,
+                      "adopt": "manual", "calibration": None},
         }
         general.update(asset.metadata.get("setup", {}))
         return general
@@ -132,6 +184,7 @@ class Setup:
             Point.parse(raw["end"], width, height, "Cross-section B"),
             width,
             height,
+            RulerConfig.parse(raw.get("ruler"), width, height),
         )
 
     def dump(self):
@@ -146,6 +199,7 @@ class Setup:
             "scale": self.scale.dump(),
             "start": self.start.dump(),
             "end": self.end.dump(),
+            "ruler": (self.ruler or RulerConfig()).dump(),
         }
 
     def section(self, minimum=4):
