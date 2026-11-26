@@ -1,0 +1,479 @@
+[
+  {
+    "key": "pair",
+    "file": "pair.png",
+    "title": "G12 · Rebuilt gear pair",
+    "tag": "Bench A",
+    "issue": "Inspect the 24-tooth driver and 18-tooth mating wheel.",
+    "primary_tool": "pitch",
+    "setup": {
+      "center": {
+        "x": 358,
+        "y": 305
+      },
+      "mate": {
+        "x": 777,
+        "y": 310
+      },
+      "inner": 174,
+      "outer": 242,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 45,
+        "y": 41,
+        "width": 1000,
+        "height": 507
+      },
+      "start": {
+        "x": 127,
+        "y": 304
+      },
+      "end": {
+        "x": 577,
+        "y": 319
+      },
+      "scale": {
+        "a": {
+          "x": 604,
+          "y": 563
+        },
+        "b": {
+          "x": 904,
+          "y": 563
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "bore": {
+        "bore_radius": 58,
+        "bore_search": 24
+      },
+      "keyway": {
+        "bore_radius": 58,
+        "bore_search": 24
+      },
+      "square": {
+        "bore_radius": 58,
+        "bore_search": 24
+      },
+      "flatspan": {
+        "bore_radius": 58,
+        "bore_search": 24
+      },
+      "pitch": {
+        "tooth_count": 24
+      },
+      "rim": {
+        "min_edge": 0.08
+      },
+      "mark": {
+        "mark_angle": 12
+      }
+    }
+  },
+  {
+    "key": "repeat",
+    "file": "repeat.png",
+    "title": "G13 · Second stop",
+    "tag": "Bench A",
+    "issue": "Repeat of G12 with a rotational shift and a translated shaft.",
+    "primary_tool": "outline",
+    "setup": {
+      "center": {
+        "x": 362,
+        "y": 302
+      },
+      "mate": {
+        "x": 358,
+        "y": 305
+      },
+      "inner": 174,
+      "outer": 242,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 45,
+        "y": 41,
+        "width": 1000,
+        "height": 507
+      },
+      "start": {
+        "x": 131,
+        "y": 301
+      },
+      "end": {
+        "x": 581,
+        "y": 316
+      },
+      "scale": {
+        "a": {
+          "x": 604,
+          "y": 563
+        },
+        "b": {
+          "x": 904,
+          "y": 563
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "repeat": {
+        "ref_scale": 1,
+        "reference": "5351e17726f4a1caf7eb654f99814c23637ce3e92971551ac0f1e48ae78c5a74"
+      },
+      "rotation": {
+        "motion_ring": 201,
+        "motion_range": 9,
+        "reference": "5351e17726f4a1caf7eb654f99814c23637ce3e92971551ac0f1e48ae78c5a74"
+      },
+      "shift": {
+        "search_pixels": 7
+      },
+      "skid": {
+        "search_pixels": 7
+      }
+    }
+  },
+  {
+    "key": "contact",
+    "file": "contact.png",
+    "title": "C07 · Blue compound strip",
+    "tag": "Drive face",
+    "issue": "Asymmetric toe and heel patches, plus a transparent strip.",
+    "primary_tool": "contact",
+    "setup": {
+      "center": {
+        "x": 553,
+        "y": 310
+      },
+      "mate": {
+        "x": 801,
+        "y": 308
+      },
+      "inner": 100,
+      "outer": 240,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 149,
+        "y": 171,
+        "width": 813,
+        "height": 279
+      },
+      "start": {
+        "x": 172,
+        "y": 313
+      },
+      "end": {
+        "x": 928,
+        "y": 313
+      },
+      "scale": {
+        "a": {
+          "x": 276,
+          "y": 505
+        },
+        "b": {
+          "x": 576,
+          "y": 505
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {}
+  },
+  {
+    "key": "housing",
+    "file": "housing.png",
+    "title": "H05 · Dowel housing",
+    "tag": "Fixture",
+    "issue": "Eight machining holes and a bearing seat.",
+    "primary_tool": "bolt",
+    "setup": {
+      "center": {
+        "x": 536,
+        "y": 302
+      },
+      "mate": {
+        "x": 725,
+        "y": 350
+      },
+      "inner": 146,
+      "outer": 209,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 306,
+        "y": 78,
+        "width": 466,
+        "height": 459
+      },
+      "start": {
+        "x": 396,
+        "y": 302
+      },
+      "end": {
+        "x": 677,
+        "y": 302
+      },
+      "scale": {
+        "a": {
+          "x": 707,
+          "y": 552
+        },
+        "b": {
+          "x": 1007,
+          "y": 552
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "bolt": {
+        "hole_count": 8
+      },
+      "bearing": {
+        "shaft_diameter": 53
+      }
+    }
+  },
+  {
+    "key": "chain",
+    "file": "chain.png",
+    "title": "R04 · Chain with hidden roller",
+    "tag": "Drive run",
+    "issue": "Marginal extension and one unavailable roller.",
+    "primary_tool": "chain",
+    "setup": {
+      "center": {
+        "x": 510,
+        "y": 315
+      },
+      "mate": {
+        "x": 840,
+        "y": 315
+      },
+      "inner": 150,
+      "outer": 240,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 99,
+        "y": 267,
+        "width": 915,
+        "height": 99
+      },
+      "start": {
+        "x": 120,
+        "y": 311
+      },
+      "end": {
+        "x": 985,
+        "y": 321
+      },
+      "scale": {
+        "a": {
+          "x": 212,
+          "y": 437
+        },
+        "b": {
+          "x": 512,
+          "y": 437
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "chain": {
+        "link_px": 78
+      }
+    }
+  },
+  {
+    "key": "belt",
+    "file": "belt.png",
+    "title": "T09 · Timing belt edge",
+    "tag": "Drive run",
+    "issue": "A worn tooth and a raised backing section.",
+    "primary_tool": "belt",
+    "setup": {
+      "center": {
+        "x": 490,
+        "y": 315
+      },
+      "mate": {
+        "x": 841,
+        "y": 315
+      },
+      "inner": 133,
+      "outer": 220,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 73,
+        "y": 258,
+        "width": 948,
+        "height": 110
+      },
+      "start": {
+        "x": 91,
+        "y": 306
+      },
+      "end": {
+        "x": 997,
+        "y": 306
+      },
+      "scale": {
+        "a": {
+          "x": 292,
+          "y": 407
+        },
+        "b": {
+          "x": 592,
+          "y": 407
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "belt": {
+        "belt_pitch": 29,
+        "tooth_side": "inward",
+        "half_band": 26
+      },
+      "beltwear": {
+        "belt_pitch": 29,
+        "tooth_side": "inward",
+        "half_band": 26
+      },
+      "backing": {
+        "half_band": 41
+      },
+      "face": {
+        "half_band": 45,
+        "maximum_width": 49
+      },
+      "deflection": {
+        "half_band": 36
+      }
+    }
+  },
+  {
+    "key": "fixture",
+    "file": "fixture.png",
+    "title": "F02 · Grooved fixture",
+    "tag": "Fixture",
+    "issue": "A deepening seating groove and offset lip.",
+    "primary_tool": "groove",
+    "setup": {
+      "center": {
+        "x": 515,
+        "y": 280
+      },
+      "mate": {
+        "x": 832,
+        "y": 411
+      },
+      "inner": 126,
+      "outer": 232,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 79,
+        "y": 172,
+        "width": 942,
+        "height": 271
+      },
+      "start": {
+        "x": 103,
+        "y": 275
+      },
+      "end": {
+        "x": 996,
+        "y": 278
+      },
+      "scale": {
+        "a": {
+          "x": 290,
+          "y": 505
+        },
+        "b": {
+          "x": 590,
+          "y": 505
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {}
+  },
+  {
+    "key": "fixtureload",
+    "file": "fixtureload.png",
+    "title": "F03 · Fixture under load",
+    "tag": "Fixture",
+    "issue": "Repeat with a small global shift and a locally moved seating pad.",
+    "primary_tool": "skid",
+    "setup": {
+      "center": {
+        "x": 518,
+        "y": 278
+      },
+      "mate": {
+        "x": 515,
+        "y": 280
+      },
+      "inner": 126,
+      "outer": 232,
+      "radius_mate": 166,
+      "phase": 0,
+      "box": {
+        "x": 104,
+        "y": 190,
+        "width": 897,
+        "height": 192
+      },
+      "start": {
+        "x": 106,
+        "y": 273
+      },
+      "end": {
+        "x": 999,
+        "y": 276
+      },
+      "scale": {
+        "a": {
+          "x": 293,
+          "y": 503
+        },
+        "b": {
+          "x": 593,
+          "y": 503
+        },
+        "distance_mm": 30
+      }
+    },
+    "tool_options": {
+      "shift": {
+        "search_pixels": 7,
+        "minimum_gap": 0.012,
+        "correlation": 0.74,
+        "grid_columns": 7,
+        "grid_rows": 4,
+        "patch_side": 13,
+        "reference": "99687964d94b4188e999e8424cfa43250181c0569754b883dc01f4436afbb93a"
+      },
+      "skid": {
+        "search_pixels": 7,
+        "minimum_gap": 0.012,
+        "correlation": 0.74,
+        "grid_columns": 7,
+        "grid_rows": 4,
+        "patch_side": 13,
+        "reference": "99687964d94b4188e999e8424cfa43250181c0569754b883dc01f4436afbb93a"
+      }
+    }
+  }
+]

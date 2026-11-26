@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172a29">
+  <title>GearDesk · Transmission inspection</title>
+  <link rel="stylesheet" href="/static/desk.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="GearDesk home"><span class="brand-mark" aria-hidden="true">◉</span><span>GearDesk<span class="brand-caption">Transmission inspection</span></span></a>
+    <div class="top-actions">
+      <button class="quiet" id="dossier-open">Shop dossier</button>
+      <label class="import-button" for="import-original"><span aria-hidden="true">＋</span> Import original</label>
+      <input hidden type="file" id="import-original" accept="image/png,image/jpeg,image/tiff,image/webp">
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar" aria-label="Originals and inspection tools">
+      <section class="library">
+        <div class="side-heading"><h2>Originals</h2><span id="asset-total"></span></div>
+        <div id="asset-list" class="asset-list"></div>
+      </section>
+      <section class="navigation">
+        <h2>Inspection tools</h2>
+        <div id="tool-list" class="tool-list"></div>
+      </section>
+    </aside>
+    <section class="work-area">
+      <div class="work-header">
+        <div><div class="crumb" id="asset-area">Workshop</div><h1 id="asset-title">Opening workbench</h1><p id="asset-description"></p></div>
+        <div class="source-info"><span id="sample-state" class="simulated" hidden>Simulated original</span><span id="asset-size"></span><a id="original-download" download hidden>Original file ↓</a></div>
+      </div>
+      <section class="viewer" aria-label="Original image and measurement overlay">
+        <div class="viewbar">
+          <div class="view-title"><strong>Original view</strong><span id="original-hint"></span></div>
+          <div class="view-options">
+            <label>Display<select id="view-tone" aria-label="Display tone"><option value="original">Original</option><option value="luma">Luma</option><option value="proof">Contrast</option><option value="negative">Negative</option></select></label>
+            <label>Orientation<select id="view-rotation" aria-label="Display orientation"><option value="normal">Normal</option><option value="mirror">Mirror</option><option value="flip">Flip</option><option value="rotate">Rotate 180°</option></select></label>
+            <label class="toggle"><input type="checkbox" id="show-guides" checked> Guides</label>
+          </div>
+        </div>
+        <div class="stage-wrap">
+          <div class="stage" id="stage" tabindex="0" aria-label="Click to place the selected mark or probe the original">
+            <img id="asset-image" alt="Selected inspection original" draggable="false">
+            <canvas id="overlay"></canvas>
+          </div>
+        </div>
+        <div class="viewfoot">
+          <div id="marker-control" class="marker-control">
+            <label>On-image action<select id="mark-mode" aria-label="On-image action"><option value="probe">Probe pixel</option><option value="center">Shaft center</option><option value="mate">Mating center</option><option value="start">Section A</option><option value="end">Section B</option><option value="scale-a">Scale A</option><option value="scale-b">Scale B</option><option value="box">Draw crop</option></select></label>
+          </div>
+          <span id="last-point" aria-live="polite">Original pixel coordinates</span>
+          <div class="proof-actions" id="image-outputs"></div>
+        </div>
+      </section>
+
+      <section id="proof-shell" class="result-card proof-shell" hidden>
+        <div class="card-title"><h2 id="proof-title">Image proof</h2><button class="quiet" id="close-proof">Close</button></div>
+        <img id="proof-image" alt="Measurement proof">
+        <a class="action-link" id="proof-download" download>Download image ↓</a>
+      </section>
+
+      <div class="result-grid">
+        <section class="result-card measure-card" aria-labelledby="measurement-heading">
+          <div class="card-title"><h2 id="measurement-heading">Measurement</h2><span id="read-state" class="status">Opening</span></div>
+          <div id="metrics" class="metric-grid"></div>
+          <div id="notices"></div>
+        </section>
+        <section class="result-card probe-card">
+          <div class="card-title"><h2>Pixel evidence</h2><span>Source coordinates</span></div>
+          <p id="probe-help">Click the original to inspect a point.</p>
+          <dl id="probe-values"></dl>
+        </section>
+      </div>
+      <section class="result-card" id="traces-card" hidden>
+        <div class="card-title"><h2>Profiles</h2><select id="trace-picker" aria-label="Profile to show"></select></div>
+        <canvas id="graph" aria-label="Measurement profile" role="img"></canvas>
+      </section>
+      <section class="result-card row-card" id="table-card" hidden>
+        <div class="card-title"><h2>Source readings</h2><span id="row-count"></span></div>
+        <div class="table-scroll" id="result-table"></div>
+      </section>
+    </section>
+
+    <aside class="inspector" aria-label="Current measurement settings">
+      <div class="tool-panel">
+        <div class="crumb" id="tool-group"></div>
+        <h2 id="tool-title">Inspection</h2>
+        <p id="tool-description"></p>
+        <form id="settings-form">
+          <div id="tool-fields" class="fields"></div>
+          <details id="setup-panel">
+            <summary>Original coordinates</summary>
+            <div id="setup-fields"></div>
+            <div class="secondary-actions">
+              <button type="button" class="quiet" id="full-crop">Full original</button>
+              <button type="button" class="quiet" id="remember-setup">Save setup</button>
+            </div>
+          </details>
+          <button class="primary" id="run-reading" type="submit">Run measurement <span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="status-message" class="feedback" aria-live="polite"></p>
+      </div>
+      <section class="reading-panel">
+        <div class="small-heading"><h2>Saved readings</h2><button class="quiet" id="history-open">Compare</button></div>
+        <label>Title<input id="record-title" type="text" maxlength="240" placeholder="Optional"></label>
+        <label>Inspection note<textarea id="record-note" rows="2" maxlength="2000" placeholder="Optional"></textarea></label>
+        <button id="save-reading" class="secondary">Save current reading</button>
+        <div id="record-list"></div>
+        <div id="record-actions" hidden>
+          <button class="quiet" id="adopt-reading">Adopt reading</button>
+          <button class="quiet" id="clear-adopted">Clear adoption</button>
+          <div id="reading-downloads"></div>
+          <button class="quiet" id="docket-download">Original docket PDF</button>
+          <a class="action-link" id="docket-file" download hidden>Download PDF ↓</a>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="dossier-dialog">
+    <form method="dialog"><div class="card-title"><h2>Shop dossier</h2><button class="quiet" value="cancel">Close</button></div></form>
+    <label>Dossier label<input id="dossier-title" value="GearDesk inspection"></label>
+    <div id="dossier-assets"></div>
+    <label class="toggle"><input type="checkbox" id="dossier-adopted" checked> Adopted readings only</label>
+    <label class="toggle"><input type="checkbox" id="dossier-include"> Include unchanged originals</label>
+    <div class="secondary-actions"><button class="quiet" id="dossier-preview">Check selection</button><button class="secondary" id="dossier-build">Build ZIP</button><a id="dossier-file" download hidden>Download dossier ↓</a></div>
+    <p id="dossier-result" aria-live="polite"></p>
+    <section class="verify-area"><h3>Verify a saved evidence ZIP</h3><input type="file" id="verify-file" accept="application/zip,.zip"><div id="verify-result" aria-live="polite"></div></section>
+  </dialog>
+  <dialog id="history-dialog">
+    <form method="dialog"><div class="card-title"><h2>Compare saved readings</h2><button class="quiet" value="cancel">Close</button></div></form>
+    <div class="dialog-fields"><label>Previous<select id="history-a"></select></label><label>Current<select id="history-b"></select></label></div>
+    <button class="secondary" id="compare-records">Compare measurements</button>
+    <p id="history-note" aria-live="polite"></p><div id="history-grid" class="table-scroll"></div>
+  </dialog>
+  <script src="/static/desk.js" defer></script>
+</body>
+</html>

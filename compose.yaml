@@ -1,0 +1,22 @@
+name: solo136-geardesk
+services:
+  web:
+    build:
+      context: .
+      args:
+        GEARDESK_PIP_INDEX: ${GEARDESK_PIP_INDEX:-https://pypi.org/simple}
+    image: solo136-geardesk:1.0
+    init: true
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:${GEARDESK_PORT:-19937}:8080"
+    volumes:
+      - work:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"]
+      interval: 4s
+      timeout: 4s
+      retries: 10
+volumes:
+  work:
+    name: ${GEARDESK_VOLUME:-solo136-geardesk-data}
